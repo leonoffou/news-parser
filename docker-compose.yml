@@ -1,0 +1,33 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  worker:
+    image: python:3.10-slim
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./app:/workspace/app
+      - ./media:/workspace/media
+      - ./session:/workspace/session
+      - pgdata:/var/lib/postgresql/data:ro
+    working_dir: /workspace
+    depends_on:
+      - db
+    # Run the worker in an infinite loop: run once, then sleep 1 hour
+    entrypoint: ["/workspace/app/docker-entrypoint.sh"]
+
+volumes:
+  pgdata:
+    name: telegram_pgdata
